@@ -14,8 +14,6 @@ public record ProdutoRequest(
         Long fabricanteId,
         BigDecimal peso,
         BigDecimal gramatura,
-        String codigoBarras,
-        String qrCode,
         String detalhes,
         BigDecimal valorCompra,
         BigDecimal valorVenda,

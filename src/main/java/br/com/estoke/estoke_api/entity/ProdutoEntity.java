@@ -44,10 +44,10 @@ public class ProdutoEntity {
     @Column(precision = 10, scale = 3)
     private BigDecimal gramatura;
 
-    @Column(name = "codigo_barras")
+    @Column(name = "codigo_barras", unique = true)
     private String codigoBarras;
 
-    @Column(name = "qr_code")
+    @Column(name = "qr_code", length = 512, unique = true)
     private String qrCode;
 
     @Column(length = 2000)

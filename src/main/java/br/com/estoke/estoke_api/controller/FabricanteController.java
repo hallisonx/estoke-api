@@ -6,7 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,6 +34,20 @@ public class FabricanteController {
     @PostMapping
     public ResponseEntity<FabricanteEntity> cadastrar(@RequestBody FabricanteEntity fabricante) {
         return ResponseEntity.status(HttpStatus.CREATED).body(fabricanteService.cadastrar(fabricante));
+    }
+
+    @PutMapping("/{id}")
+    public FabricanteEntity atualizar(
+            @PathVariable Long id,
+            @RequestBody FabricanteEntity fabricante) {
+        return fabricanteService.atualizar(id, fabricante);
+    }
+
+    @ExceptionHandler(java.util.NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> naoEncontrado(
+            java.util.NoSuchElementException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("mensagem", exception.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -5,6 +5,7 @@ import br.com.estoke.estoke_api.repository.FabricanteRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 public class FabricanteService {
@@ -20,16 +21,35 @@ public class FabricanteService {
     }
 
     public FabricanteEntity cadastrar(FabricanteEntity fabricante) {
-        if (fabricante.getNome() == null || fabricante.getNome().isBlank()) {
-            throw new IllegalArgumentException("Nome é obrigatório.");
-        }
-
-        fabricante.setNome(fabricante.getNome().trim());
+        validarNome(fabricante);
         if (fabricanteRepository.existsByNomeIgnoreCase(fabricante.getNome())) {
             throw new IllegalArgumentException("Já existe um fabricante cadastrado com este nome.");
         }
 
         fabricante.setId(null);
         return fabricanteRepository.save(fabricante);
+    }
+
+    public FabricanteEntity atualizar(Long id, FabricanteEntity dados) {
+        validarNome(dados);
+        FabricanteEntity fabricante = fabricanteRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Fabricante não encontrado."));
+        if (fabricanteRepository.existsByNomeIgnoreCaseAndIdNot(dados.getNome(), id)) {
+            throw new IllegalArgumentException("Já existe um fabricante cadastrado com este nome.");
+        }
+
+        fabricante.setNome(dados.getNome());
+        fabricante.setCnpj(dados.getCnpj());
+        fabricante.setEstado(dados.getEstado());
+        fabricante.setCidade(dados.getCidade());
+        fabricante.setTelefone(dados.getTelefone());
+        return fabricanteRepository.save(fabricante);
+    }
+
+    private void validarNome(FabricanteEntity fabricante) {
+        if (fabricante.getNome() == null || fabricante.getNome().isBlank()) {
+            throw new IllegalArgumentException("Nome é obrigatório.");
+        }
+        fabricante.setNome(fabricante.getNome().trim());
     }
 }

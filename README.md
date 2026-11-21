@@ -13,12 +13,22 @@ $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
 
 Mantenha a chave fora do código e use o mesmo valor entre reinicializações para validar tokens emitidos anteriormente. Os tokens expiram em uma hora.
 
+O SQLite usa WAL e aguarda até 10 segundos por um bloqueio de escrita. Como ele permite apenas um escritor por vez, evite executar múltiplas instâncias da API ou manter ferramentas externas fazendo transações abertas no mesmo arquivo `estoque.db`.
+
 ## Autenticação
 
 - `POST /usuarios`: cria usuário; recebe `login` e `senha`.
 - `POST /auth/login`: recebe `login` e `senha`, retorna `accessToken`, `tokenType` e `expiresIn`.
 - `GET /auth/session`: verifica o token enviado em `Authorization: Bearer <token>` e retorna sua validade, login e expiração.
 - `POST /auth/logout`: revoga o token enviado no cabeçalho `Authorization`.
+
+## Fabricantes
+
+Endpoints protegidos por JWT:
+
+- `POST /fabricantes`: cadastra fabricante; nome obrigatório e único.
+- `GET /fabricantes`: lista fabricantes.
+- `PUT /fabricantes/{id}`: altera nome, CNPJ, estado, cidade e telefone. O nome continua obrigatório e único; IDs inexistentes retornam 404.
 
 ## Clientes
 
@@ -42,4 +52,4 @@ Todos os endpoints de produtos exigem um JWT válido:
 - `PUT /produtos/{id}`: altera os dados do produto.
 - `DELETE /produtos/{id}`: inativa o produto sem removê-lo.
 
-O cadastro e a alteração recebem `nome`, `cor`, `tamanho`, `genero`, `tipoTecido`, `fabricanteId`, `peso`, `gramatura`, `codigoBarras`, `qrCode`, `detalhes`, `valorCompra`, `valorVenda`, `valorPromocional` e `quantidadeEstoque`. O fabricante é opcional; se informado, precisa existir. `genero` e `tipoTecido` usam os valores publicados nos endpoints `/generos` e `/tipos-tecido`.
+O cadastro e a alteração recebem `nome`, `cor`, `tamanho`, `genero`, `tipoTecido`, `fabricanteId`, `peso`, `gramatura`, `detalhes`, `valorCompra`, `valorVenda`, `valorPromocional` e `quantidadeEstoque`. `codigoBarras` (EAN-13 interno) e `qrCode` são gerados no cadastro e preservados em alterações. O QR code textual combina os dados do produto, a data e o ID. O fabricante é opcional; se informado, precisa existir. `genero` e `tipoTecido` usam os valores publicados nos endpoints `/generos` e `/tipos-tecido`.
