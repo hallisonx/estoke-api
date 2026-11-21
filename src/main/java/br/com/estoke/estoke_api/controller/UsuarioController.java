@@ -1,6 +1,7 @@
 package br.com.estoke.estoke_api.controller;
 
-import br.com.estoke.estoke_api.dto.LoginRequest;
+import br.com.estoke.estoke_api.dto.CriarUsuarioRequest;
+import br.com.estoke.estoke_api.dto.UsuarioResponse;
 import br.com.estoke.estoke_api.entity.UsuarioEntity;
 import br.com.estoke.estoke_api.service.UsuarioService;
 import org.springframework.http.ResponseEntity;
@@ -21,44 +22,22 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    @PostMapping("/auth/login")
-    public ResponseEntity<Map<String, Object>> login(
-            @RequestBody LoginRequest request) {
-
-        boolean autenticado =
-                usuarioService.login(
-                        request.login(),
-                        request.senha());
-
-        if (autenticado) {
-            return ResponseEntity.ok(
-                    Map.of(
-                            "sucesso", true,
-                            "mensagem", "Login realizado com sucesso"
-                    )
-            );
-        }
-
-        return ResponseEntity.status(401).body(
-                Map.of(
-                        "sucesso", false,
-                        "mensagem", "Usuário ou senha inválidos"
-                )
-        );
-    }
-
     @GetMapping("/usuarios")
-    public List<UsuarioEntity> listar() {
-        return usuarioService.listar();
+    public List<UsuarioResponse> listar() {
+        return usuarioService.listar().stream()
+                .map(usuario -> new UsuarioResponse(usuario.getId(), usuario.getLogin()))
+                .toList();
     }
 
     @PostMapping("/usuarios")
-    public ResponseEntity<?> criarUsuario(@RequestBody UsuarioEntity usuario) {
-
+    public ResponseEntity<?> criarUsuario(@RequestBody CriarUsuarioRequest request) {
+        UsuarioEntity usuario = new UsuarioEntity();
+        usuario.setLogin(request.login());
+        usuario.setSenha(request.senha());
         try {
             UsuarioEntity novoUsuario = usuarioService.salvar(usuario);
-            return ResponseEntity.ok(novoUsuario);
-        } catch (RuntimeException e) {
+            return ResponseEntity.ok(new UsuarioResponse(novoUsuario.getId(), novoUsuario.getLogin()));
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(
                     Map.of(
                             "sucesso", false,
