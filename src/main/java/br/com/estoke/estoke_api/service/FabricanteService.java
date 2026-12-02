@@ -27,6 +27,7 @@ public class FabricanteService {
         }
 
         fabricante.setId(null);
+        fabricante.setAtivo(true);
         return fabricanteRepository.save(fabricante);
     }
 
@@ -43,7 +44,15 @@ public class FabricanteService {
         fabricante.setEstado(dados.getEstado());
         fabricante.setCidade(dados.getCidade());
         fabricante.setTelefone(dados.getTelefone());
+        fabricante.setAtivo(dados.isAtivo());
         return fabricanteRepository.save(fabricante);
+    }
+
+    public void inativar(Long id) {
+        FabricanteEntity fabricante = fabricanteRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Fabricante não encontrado."));
+        fabricante.setAtivo(false);
+        fabricanteRepository.save(fabricante);
     }
 
     private void validarNome(FabricanteEntity fabricante) {

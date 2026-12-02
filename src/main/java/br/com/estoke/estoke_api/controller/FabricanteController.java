@@ -5,6 +5,7 @@ import br.com.estoke.estoke_api.service.FabricanteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -41,6 +42,12 @@ public class FabricanteController {
             @PathVariable Long id,
             @RequestBody FabricanteEntity fabricante) {
         return fabricanteService.atualizar(id, fabricante);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> inativar(@PathVariable Long id) {
+        fabricanteService.inativar(id);
+        return ResponseEntity.noContent().build();
     }
 
     @ExceptionHandler(java.util.NoSuchElementException.class)

@@ -18,5 +18,6 @@ public record ProdutoRequest(
         BigDecimal valorCompra,
         BigDecimal valorVenda,
         BigDecimal valorPromocional,
-        Integer quantidadeEstoque) {
+        Integer quantidadeEstoque,
+        Boolean ativo) {
 }

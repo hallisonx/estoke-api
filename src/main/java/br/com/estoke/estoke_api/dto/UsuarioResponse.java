@@ -1,4 +1,6 @@
 package br.com.estoke.estoke_api.dto;
 
-public record UsuarioResponse(Long id, String login) {
+import br.com.estoke.estoke_api.entity.Papel;
+
+public record UsuarioResponse(Long id, String nome, String login, Papel papel, boolean ativo) {
 }

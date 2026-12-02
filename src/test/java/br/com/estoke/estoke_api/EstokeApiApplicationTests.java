@@ -39,14 +39,22 @@ class EstokeApiApplicationTests {
 		String login = "test-" + UUID.randomUUID();
 		String senha = "senha-segura";
 		String usuarioBody = """
-				{"login":"%s","senha":"%s"}
+				{"nome":"Teste","login":"%s","senha":"%s"}
 				""".formatted(login, senha);
 
 		mockMvc.perform(post("/usuarios")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(usuarioBody))
-				.andExpect(status().isOk())
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.papel").value("ADMIN"))
 				.andExpect(jsonPath("$.senha").doesNotExist());
+
+		mockMvc.perform(post("/usuarios")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"nome":"Outro","login":"outro-%s","senha":"senha"}
+								""".formatted(login)))
+				.andExpect(status().isUnauthorized());
 
 		mockMvc.perform(get("/auth/session"))
 				.andExpect(status().isUnauthorized());
@@ -159,7 +167,8 @@ class EstokeApiApplicationTests {
 				  "valorCompra":25.50,
 				  "valorVenda":49.90,
 				  "valorPromocional":44.90,
-				  "quantidadeEstoque":12
+				  "quantidadeEstoque":12,
+				  "ativo":true
 				}
 				""".formatted(fabricanteId);
 		String produtoResponse = mockMvc.perform(post("/produtos")
@@ -233,6 +242,14 @@ class EstokeApiApplicationTests {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(fabricanteBody.replace(fabricanteNome, " ")))
 				.andExpect(status().isBadRequest());
+
+		mockMvc.perform(delete("/fabricantes/{id}", fabricanteId)
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(get("/fabricantes")
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].ativo").value(false));
 
 		String cpf = Long.toString(
 				java.util.concurrent.ThreadLocalRandom.current().nextLong(10_000_000_000L, 99_999_999_999L));

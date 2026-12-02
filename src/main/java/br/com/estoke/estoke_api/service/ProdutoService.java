@@ -51,12 +51,14 @@ public class ProdutoService {
                 .orElseThrow(() -> new NoSuchElementException("Produto não encontrado."));
     }
 
+    @Transactional
     public ProdutoEntity atualizar(Long id, ProdutoRequest request) {
         ProdutoEntity produto = buscarPorId(id);
         atualizarDados(produto, request);
         return produtoRepository.save(produto);
     }
 
+    @Transactional
     public void inativar(Long id) {
         ProdutoEntity produto = buscarPorId(id);
         produto.setAtivo(false);
@@ -77,6 +79,7 @@ public class ProdutoService {
         produto.setValorVenda(request.valorVenda());
         produto.setValorPromocional(request.valorPromocional());
         produto.setQuantidadeEstoque(request.quantidadeEstoque());
+        produto.setAtivo(request.ativo());
     }
 
     private FabricanteEntity buscarFabricante(Long fabricanteId) {

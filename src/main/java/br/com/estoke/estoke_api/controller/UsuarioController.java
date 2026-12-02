@@ -1,19 +1,30 @@
 package br.com.estoke.estoke_api.controller;
 
-import br.com.estoke.estoke_api.dto.CriarUsuarioRequest;
+import br.com.estoke.estoke_api.dto.UsuarioRequest;
 import br.com.estoke.estoke_api.dto.UsuarioResponse;
 import br.com.estoke.estoke_api.entity.UsuarioEntity;
 import br.com.estoke.estoke_api.service.UsuarioService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @RestController
+@RequestMapping("/usuarios")
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
@@ -22,30 +33,62 @@ public class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
-    @GetMapping("/usuarios")
+    @GetMapping
     public List<UsuarioResponse> listar() {
         return usuarioService.listar().stream()
-                .map(usuario -> new UsuarioResponse(usuario.getId(), usuario.getLogin()))
+                .map(UsuarioController::toResponse)
                 .toList();
     }
 
-    @PostMapping("/usuarios")
-    public ResponseEntity<?> criarUsuario(@RequestBody CriarUsuarioRequest request) {
-        UsuarioEntity usuario = new UsuarioEntity();
-        usuario.setLogin(request.login());
-        usuario.setSenha(request.senha());
-        try {
-            UsuarioEntity novoUsuario = usuarioService.salvar(usuario);
-            return ResponseEntity.ok(new UsuarioResponse(novoUsuario.getId(), novoUsuario.getLogin()));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "sucesso", false,
-                            "mensagem", e.getMessage()
-                    )
-            );
-        }
+    @GetMapping("/{id}")
+    public UsuarioResponse buscarPorId(@PathVariable Long id) {
+        return toResponse(usuarioService.buscarPorId(id));
     }
 
+    // O cadastro é público somente para criar o primeiro usuário do sistema.
+    @PostMapping
+    public ResponseEntity<UsuarioResponse> criar(
+            @RequestBody UsuarioRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null && usuarioService.existemUsuarios()) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        UsuarioResponse response = toResponse(usuarioService.criar(request));
+        return ResponseEntity.created(URI.create("/usuarios/" + response.id())).body(response);
+    }
 
+    @PutMapping("/{id}")
+    public UsuarioResponse atualizar(
+            @PathVariable Long id,
+            @RequestBody UsuarioRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return toResponse(usuarioService.atualizar(id, request, jwt.getSubject()));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        usuarioService.excluirLogicamente(id, jwt.getSubject());
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, Object>> naoEncontrado(NoSuchElementException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("sucesso", false, "mensagem", exception.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> requisicaoInvalida(IllegalArgumentException exception) {
+        return ResponseEntity.badRequest()
+                .body(Map.of("sucesso", false, "mensagem", exception.getMessage()));
+    }
+
+    private static UsuarioResponse toResponse(UsuarioEntity usuario) {
+        return new UsuarioResponse(
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getLogin(),
+                usuario.getPapel(),
+                usuario.isAtivo());
+    }
 }
