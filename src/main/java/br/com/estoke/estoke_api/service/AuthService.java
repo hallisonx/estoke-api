@@ -4,6 +4,7 @@ import br.com.estoke.estoke_api.dto.LoginResponse;
 import br.com.estoke.estoke_api.dto.SessionResponse;
 import br.com.estoke.estoke_api.entity.UsuarioEntity;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -11,6 +12,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -49,7 +51,14 @@ public class AuthService {
     }
 
     public SessionResponse session(Jwt jwt) {
-        return new SessionResponse(true, jwt.getSubject(), jwt.getExpiresAt());
+        UsuarioEntity usuario = usuarioService.buscarPorLogin(jwt.getSubject())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não encontrado."));
+        if (!usuario.isAtivo()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
+        }
+        String nome = usuario.getNome();
+        return new SessionResponse(true, jwt.getSubject(),
+                nome == null || nome.isBlank() ? usuario.getLogin() : nome, usuario.getPapel(), jwt.getExpiresAt());
     }
 
     private LoginResponse criarToken(UsuarioEntity usuario, Instant issuedAt) {

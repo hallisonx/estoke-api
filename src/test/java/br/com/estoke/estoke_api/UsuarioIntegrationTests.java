@@ -50,6 +50,24 @@ class UsuarioIntegrationTests {
                 .andExpect(jsonPath("$.ativo").value(true))
                 .andReturn().getResponse().getContentAsString();
         int id = JsonPath.read(criado, "$.id");
+        String tokenVendedor = login("maria", "senha-maria");
+        mockMvc.perform(get("/auth/session").header("Authorization", tokenVendedor))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.papel").value("VENDEDOR"));
+        mockMvc.perform(get("/usuarios").header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/usuarios/" + id).header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/usuarios").header("Authorization", tokenVendedor)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Intruso\",\"login\":\"intruso\",\"senha\":\"senha\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/usuarios/" + id).header("Authorization", tokenVendedor)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Maria\",\"login\":\"maria\",\"papel\":\"ADMIN\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/usuarios/" + id).header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/usuarios").header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -70,18 +88,41 @@ class UsuarioIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nome").value("Maria Souza"))
                 .andExpect(jsonPath("$.papel").value("ADMIN"));
+        mockMvc.perform(get("/usuarios").header("Authorization", tokenVendedor))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/auth/session").header("Authorization", tokenVendedor))
+                .andExpect(jsonPath("$.papel").value("ADMIN"));
         login("maria", "senha-maria");
+
+        mockMvc.perform(put("/usuarios/" + id).header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Maria Souza\",\"login\":\"maria\",\"papel\":\"ADMIN\",\"ativo\":false}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/usuarios").header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/usuarios").header("Authorization", tokenVendedor)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Intruso\",\"login\":\"intruso\",\"senha\":\"senha\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/auth/session").header("Authorization", tokenVendedor))
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(put("/usuarios/" + id).header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\":\"Maria Souza\",\"login\":\"maria\",\"senha\":\"nova-senha\",\"papel\":\"VENDEDOR\",\"ativo\":true}"))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/usuarios").header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
         login("maria", "nova-senha");
 
         mockMvc.perform(delete("/usuarios/" + id).header("Authorization", token))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/usuarios/" + id).header("Authorization", token))
                 .andExpect(jsonPath("$.ativo").value(false));
+        mockMvc.perform(get("/auth/session").header("Authorization", tokenVendedor))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/usuarios").header("Authorization", tokenVendedor))
+                .andExpect(status().isForbidden());
         mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"login\":\"maria\",\"senha\":\"nova-senha\"}"))
                 .andExpect(status().isUnauthorized());

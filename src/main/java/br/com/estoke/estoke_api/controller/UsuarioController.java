@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
@@ -34,14 +35,16 @@ public class UsuarioController {
     }
 
     @GetMapping
-    public List<UsuarioResponse> listar() {
+    public List<UsuarioResponse> listar(@AuthenticationPrincipal Jwt jwt) {
+        exigirAdministrador(jwt);
         return usuarioService.listar().stream()
                 .map(UsuarioController::toResponse)
                 .toList();
     }
 
     @GetMapping("/{id}")
-    public UsuarioResponse buscarPorId(@PathVariable Long id) {
+    public UsuarioResponse buscarPorId(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        exigirAdministrador(jwt);
         return toResponse(usuarioService.buscarPorId(id));
     }
 
@@ -50,10 +53,7 @@ public class UsuarioController {
     public ResponseEntity<UsuarioResponse> criar(
             @RequestBody UsuarioRequest request,
             @AuthenticationPrincipal Jwt jwt) {
-        if (jwt == null && usuarioService.existemUsuarios()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-        UsuarioResponse response = toResponse(usuarioService.criar(request));
+        UsuarioResponse response = toResponse(usuarioService.criar(request, jwt == null ? null : jwt.getSubject()));
         return ResponseEntity.created(URI.create("/usuarios/" + response.id())).body(response);
     }
 
@@ -62,13 +62,21 @@ public class UsuarioController {
             @PathVariable Long id,
             @RequestBody UsuarioRequest request,
             @AuthenticationPrincipal Jwt jwt) {
+        exigirAdministrador(jwt);
         return toResponse(usuarioService.atualizar(id, request, jwt.getSubject()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        exigirAdministrador(jwt);
         usuarioService.excluirLogicamente(id, jwt.getSubject());
         return ResponseEntity.noContent().build();
+    }
+
+    private void exigirAdministrador(Jwt jwt) {
+        if (jwt == null || !usuarioService.isAdministradorAtivo(jwt.getSubject())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso restrito a administradores.");
+        }
     }
 
     @ExceptionHandler(NoSuchElementException.class)

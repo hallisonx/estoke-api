@@ -37,6 +37,9 @@ public class ClienteEntity {
     @Column(length = 20)
     private String telefone;
 
+    @Column(length = 254)
+    private String email;
+
     @Column(nullable = false)
     private boolean ativo = true;
 
@@ -104,6 +107,14 @@ public class ClienteEntity {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public boolean isAtivo() {

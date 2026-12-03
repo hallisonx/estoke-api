@@ -8,5 +8,6 @@ public record ClienteRequest(
         LocalDate dataNascimento,
         String enderecoResidencial,
         String enderecoTrabalho,
-        String telefone) {
+        String telefone,
+        String email) {
 }

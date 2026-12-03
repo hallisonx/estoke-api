@@ -1,5 +1,6 @@
 package br.com.estoke.estoke_api;
 
+import br.com.estoke.estoke_api.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,6 +34,9 @@ class EstokeApiApplicationTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private UsuarioRepository usuarios;
 
 	@Test
 	void loginSessionAndLogoutFlow() throws Exception {
@@ -84,7 +88,20 @@ class EstokeApiApplicationTests {
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.valida").value(true))
-				.andExpect(jsonPath("$.login").value(login));
+				.andExpect(jsonPath("$.login").value(login))
+				.andExpect(jsonPath("$.nome").value("Teste"));
+
+		var usuario = usuarios.findByLogin(login).orElseThrow();
+		usuario.setNome("Nome atualizado");
+		usuarios.saveAndFlush(usuario);
+		mockMvc.perform(get("/auth/session").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nome").value("Nome atualizado"));
+		usuario.setNome(null);
+		usuarios.saveAndFlush(usuario);
+		mockMvc.perform(get("/auth/session").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nome").value(login));
 
 		mockMvc.perform(get("/usuarios")
 						.header("Authorization", "Bearer " + token))
@@ -260,15 +277,31 @@ class EstokeApiApplicationTests {
 				  "dataNascimento":"1990-05-10",
 				  "enderecoResidencial":"Rua A, 123",
 				  "enderecoTrabalho":"Rua B, 456",
-				  "telefone":"11999999999"
+				  "telefone":"11999999999",
+				  "email":" maria@example.com "
 				}
 				""".formatted(cpf);
+		String cpfSemEmail = cpf.substring(0, 10) + (cpf.endsWith("0") ? "1" : "0");
+		mockMvc.perform(post("/clientes")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(clienteBody.replace(cpf, cpfSemEmail)
+								.replace(",\n  \"email\":\" maria@example.com \"", "")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.email").doesNotExist());
+		mockMvc.perform(post("/clientes")
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(clienteBody.replace(" maria@example.com ", "invalido")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.mensagem").value("Informe um e-mail válido."));
 		String clienteResponse = mockMvc.perform(post("/clientes")
 						.header("Authorization", "Bearer " + token)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(clienteBody))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.ativo").value(true))
+				.andExpect(jsonPath("$.email").value("maria@example.com"))
 				.andExpect(jsonPath("$.dataCadastro").exists())
 				.andReturn()
 				.getResponse()
@@ -278,15 +311,32 @@ class EstokeApiApplicationTests {
 		mockMvc.perform(get("/clientes/{id}", clienteId)
 						.header("Authorization", "Bearer " + token))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.cpf").value(cpf));
+				.andExpect(jsonPath("$.cpf").value(cpf))
+				.andExpect(jsonPath("$.email").value("maria@example.com"));
 
 		mockMvc.perform(put("/clientes/{id}", clienteId)
 						.header("Authorization", "Bearer " + token)
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(clienteBody.replace("Cliente Teste", "Cliente Atualizado")))
+						.content(clienteBody.replace("Cliente Teste", "Cliente Atualizado")
+								.replace(" maria@example.com ", "novo@example.com")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.nome").value("Cliente Atualizado"))
+				.andExpect(jsonPath("$.email").value("novo@example.com"))
 				.andExpect(jsonPath("$.ativo").value(true));
+
+		mockMvc.perform(get("/clientes").header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("novo@example.com")));
+		mockMvc.perform(put("/clientes/{id}", clienteId)
+						.header("Authorization", "Bearer " + token)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(clienteBody.replace(" maria@example.com ", " ")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").doesNotExist());
+		mockMvc.perform(get("/clientes/{id}", clienteId)
+						.header("Authorization", "Bearer " + token))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.email").doesNotExist());
 
 		mockMvc.perform(delete("/clientes/{id}", clienteId)
 						.header("Authorization", "Bearer " + token))

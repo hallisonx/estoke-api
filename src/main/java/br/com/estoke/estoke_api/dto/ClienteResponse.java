@@ -11,6 +11,7 @@ public record ClienteResponse(
         String enderecoResidencial,
         String enderecoTrabalho,
         String telefone,
+        String email,
         boolean ativo,
         LocalDateTime dataCadastro) {
 }

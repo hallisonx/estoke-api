@@ -81,6 +81,7 @@ public class ClienteController {
                 cliente.getEnderecoResidencial(),
                 cliente.getEnderecoTrabalho(),
                 cliente.getTelefone(),
+                cliente.getEmail(),
                 cliente.isAtivo(),
                 cliente.getDataCadastro());
     }

@@ -61,6 +61,7 @@ public class ClienteService {
         cliente.setEnderecoResidencial(request.enderecoResidencial());
         cliente.setEnderecoTrabalho(request.enderecoTrabalho());
         cliente.setTelefone(request.telefone());
+        cliente.setEmail(request.email() == null || request.email().isBlank() ? null : request.email().trim());
     }
 
     private void validar(ClienteRequest request) {
@@ -69,6 +70,12 @@ public class ClienteService {
         }
         if (request.cpf() == null || !request.cpf().matches("\\d{11}")) {
             throw new IllegalArgumentException("CPF deve conter exatamente 11 dígitos numéricos.");
+        }
+        if (request.email() != null && !request.email().isBlank()) {
+            String email = request.email().trim();
+            if (email.length() > 254 || !email.matches("[^\\s@]+@[^\\s@]+")) {
+                throw new IllegalArgumentException("Informe um e-mail válido.");
+            }
         }
     }
 }

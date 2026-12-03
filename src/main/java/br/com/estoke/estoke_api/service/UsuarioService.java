@@ -4,8 +4,10 @@ import br.com.estoke.estoke_api.dto.UsuarioRequest;
 import br.com.estoke.estoke_api.entity.Papel;
 import br.com.estoke.estoke_api.entity.UsuarioEntity;
 import br.com.estoke.estoke_api.repository.UsuarioRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -50,7 +52,14 @@ public class UsuarioService {
         return senhaValida ? Optional.of(usuario) : Optional.empty();
     }
 
-    public UsuarioEntity criar(UsuarioRequest request) {
+    public synchronized UsuarioEntity criar(UsuarioRequest request, String loginAutenticado) {
+        if (loginAutenticado == null) {
+            if (existemUsuarios()) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Autenticação necessária.");
+            }
+        } else if (!isAdministradorAtivo(loginAutenticado)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acesso restrito a administradores.");
+        }
         validar(request);
         if (request.senha() == null || request.senha().isBlank()) {
             throw new IllegalArgumentException("Senha é obrigatória.");
@@ -115,6 +124,17 @@ public class UsuarioService {
     public UsuarioEntity buscarPorId(Long id) {
         return usuarioRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Usuário não encontrado."));
+    }
+
+    public Optional<UsuarioEntity> buscarPorLogin(String login) {
+        return usuarioRepository.findByLogin(login);
+    }
+
+    public boolean isAdministradorAtivo(String login) {
+        return buscarPorLogin(login)
+                .filter(UsuarioEntity::isAtivo)
+                .filter(usuario -> usuario.getPapel() == Papel.ADMIN)
+                .isPresent();
     }
 
     public List<UsuarioEntity> listar() {

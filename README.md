@@ -34,16 +34,17 @@ Se o firewall bloquear conexões, um administrador pode criar uma regra de entra
 New-NetFirewallRule -DisplayName "Estoke API" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
 ```
 
-Libere a porta somente em redes confiáveis. A autenticação JWT continua necessária nos endpoints protegidos, mas o login e o cadastro de usuários são públicos; HTTP não criptografa credenciais ou tokens. Use HTTPS para acesso fora de um ambiente confiável e não exponha a porta diretamente à internet.
+Libere a porta somente em redes confiáveis. A autenticação JWT continua necessária nos endpoints protegidos; o login e o cadastro do primeiro usuário são públicos. HTTP não criptografa credenciais ou tokens. Use HTTPS para acesso fora de um ambiente confiável e não exponha a porta diretamente à internet.
 
 ## Autenticação
 
-- `POST /usuarios`: cria usuário; recebe `nome`, `login`, `senha`, `papel` (`ADMIN` ou `VENDEDOR`, padrão `VENDEDOR`) e `ativo`. Exige JWT, exceto para criar o primeiro usuário do sistema, que sempre recebe o papel `ADMIN`.
+- Os endpoints de `/usuarios` exigem JWT de um administrador ativo. A única exceção é o cadastro público do primeiro usuário.
+- `POST /usuarios`: cria usuário; recebe `nome`, `login`, `senha`, `papel` (`ADMIN` ou `VENDEDOR`, padrão `VENDEDOR`) e `ativo`. O primeiro usuário sempre recebe o papel `ADMIN`.
 - `GET /usuarios`, `GET /usuarios/{id}`: consultam usuários (a senha nunca é retornada).
 - `PUT /usuarios/{id}`: altera nome, login, papel e situação; a senha só é trocada se informada. Não é possível inativar ou rebaixar o próprio usuário, nem deixar o sistema sem um administrador ativo.
 - `DELETE /usuarios/{id}`: exclusão lógica (inativa o usuário, que deixa de conseguir autenticar). Usuários criados antes do cadastro de papéis são tratados como `ADMIN` ativos.
 - `POST /auth/login`: recebe `login` e `senha`, retorna `accessToken`, `tokenType` e `expiresIn`.
-- `GET /auth/session`: verifica o token enviado em `Authorization: Bearer <token>` e retorna sua validade, login e expiração.
+- `GET /auth/session`: verifica o token enviado em `Authorization: Bearer <token>` e retorna sua validade, login, nome, papel atual e expiração. Para usuários antigos sem nome cadastrado, retorna o login como nome.
 - `POST /auth/logout`: revoga o token enviado no cabeçalho `Authorization`.
 
 ## Fabricantes
@@ -65,7 +66,7 @@ Todos os endpoints de clientes exigem um JWT válido no cabeçalho `Authorizatio
 - `PUT /clientes/{id}`: altera nome, CPF, data de nascimento, endereços e telefone.
 - `DELETE /clientes/{id}`: realiza exclusão lógica, marcando o cliente como inativo.
 
-O cadastro e a alteração recebem `nome`, `cpf` (11 dígitos numéricos), `dataNascimento`, `enderecoResidencial`, `enderecoTrabalho` e `telefone`. A data de cadastro é definida automaticamente. Para executar os testes, use `.\mvnw.cmd test`.
+O cadastro e a alteração recebem `nome`, `cpf` (11 dígitos numéricos), `dataNascimento`, `enderecoResidencial`, `enderecoTrabalho`, `telefone` e `email` (opcional). A data de cadastro é definida automaticamente. Para executar os testes, use `.\mvnw.cmd test`.
 
 ## Produtos
 
