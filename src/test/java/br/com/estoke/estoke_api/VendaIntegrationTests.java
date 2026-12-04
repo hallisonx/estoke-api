@@ -157,6 +157,45 @@ class VendaIntegrationTests {
         return "Bearer " + JsonPath.<String>read(resposta, "$.accessToken");
     }
 
+    @Test
+    void contasAReceberListaApenasVendasFinalizadasComSaldo() throws Exception {
+        mvc.perform(get("/contas-a-receber")).andExpect(status().isUnauthorized());
+        String token = autenticar();
+        ClienteEntity cliente = cliente();
+        ProdutoEntity produto = produto("Calca", "100.00", 20);
+        int parcial = venda(token, cliente, produto, 4, 200, true);
+        int quitada = venda(token, cliente, produto, 1, 100, true);
+        int rascunho = venda(token, cliente, produto, 1, 0, false);
+        String json = mvc.perform(get("/contas-a-receber").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        java.util.List<Integer> ids = JsonPath.read(json, "$[*].vendaId");
+        org.junit.jupiter.api.Assertions.assertTrue(ids.contains(parcial));
+        org.junit.jupiter.api.Assertions.assertFalse(ids.contains(quitada));
+        org.junit.jupiter.api.Assertions.assertFalse(ids.contains(rascunho));
+        mvc.perform(get("/contas-a-receber").header("Authorization", token))
+                .andExpect(jsonPath("$[?(@.vendaId==" + parcial + ")].valorTotal").value(400))
+                .andExpect(jsonPath("$[?(@.vendaId==" + parcial + ")].valorPago").value(200))
+                .andExpect(jsonPath("$[?(@.vendaId==" + parcial + ")].valorPendente").value(200));
+    }
+
+    private int venda(String token, ClienteEntity cliente, ProdutoEntity produto, int qtd,
+                      int pago, boolean finalizar) throws Exception {
+        String pagamentos = pago > 0
+                ? "[{\"formaPagamento\":\"PIX\",\"valor\":" + pago + ",\"status\":\"PAGO\"}]" : "[]";
+        String corpo = "{\"clienteId\":" + cliente.getId() + ",\"dataVenda\":\"2026-11-27\",\"desconto\":0,"
+                + "\"itens\":[{\"produtoId\":" + produto.getId() + ",\"quantidade\":" + qtd
+                + ",\"desconto\":0}],\"pagamentos\":" + pagamentos + "}";
+        String criado = mvc.perform(post("/vendas").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(criado, "$.id");
+        if (finalizar) {
+            mvc.perform(patch("/vendas/{id}/finalizar", id).header("Authorization", token))
+                    .andExpect(status().isOk());
+        }
+        return id;
+    }
+
     private ClienteEntity cliente() {
         ClienteEntity cliente = new ClienteEntity();
         cliente.setNome("Ana");

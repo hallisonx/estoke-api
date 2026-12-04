@@ -9,8 +9,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public interface VendaRepository extends JpaRepository<VendaEntity, Long> {
+    List<VendaEntity> findByStatusOrderByDataVendaAscIdAsc(StatusVenda status);
+
     @Query("""
             select v from VendaEntity v
             where (:numero is null or v.id = :numero)

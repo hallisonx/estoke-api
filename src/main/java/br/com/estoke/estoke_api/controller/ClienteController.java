@@ -4,6 +4,7 @@ import br.com.estoke.estoke_api.dto.ClienteRequest;
 import br.com.estoke.estoke_api.dto.ClienteResponse;
 import br.com.estoke.estoke_api.entity.ClienteEntity;
 import br.com.estoke.estoke_api.service.ClienteService;
+import br.com.estoke.estoke_api.service.EmailAniversarioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,8 +28,11 @@ public class ClienteController {
 
     private final ClienteService clienteService;
 
-    public ClienteController(ClienteService clienteService) {
+    private final EmailAniversarioService emailAniversarioService;
+
+    public ClienteController(ClienteService clienteService, EmailAniversarioService emailAniversarioService) {
         this.clienteService = clienteService;
+        this.emailAniversarioService = emailAniversarioService;
     }
 
     @PostMapping
@@ -58,6 +62,25 @@ public class ClienteController {
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
         clienteService.excluirLogicamente(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/email-aniversario")
+    public ResponseEntity<Void> enviarEmailAniversario(@PathVariable Long id) {
+        emailAniversarioService.enviar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(EmailAniversarioService.EmailNaoConfiguradoException.class)
+    public ResponseEntity<Map<String, String>> emailNaoConfigurado(
+            EmailAniversarioService.EmailNaoConfiguradoException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("mensagem", exception.getMessage()));
+    }
+
+    @ExceptionHandler(EmailAniversarioService.FalhaEnvioEmailException.class)
+    public ResponseEntity<Map<String, String>> falhaEnvio(EmailAniversarioService.FalhaEnvioEmailException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("mensagem", exception.getMessage()));
     }
 
     @ExceptionHandler(NoSuchElementException.class)
